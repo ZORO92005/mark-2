@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-obsidian: #0b0b0c;
+    --color-offwhite: #f5f2eb;
+    --color-stone: #b5afa6;
+    --color-brass: #d4a373;
+    --glass-bg: rgba(15, 15, 18, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.12);
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #0b0b0c;
+    color: #f5f2eb;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  h1,
+  h2,
+  .font-serif-editorial {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  input[type='date'] {
+    color-scheme: dark;
+  }
+}
+
+.glass-surface {
+  background: rgba(15, 15, 18, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.glass-surface-strong {
+  background: rgba(15, 15, 18, 0.68);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Hide scrollbars cleanly while keeping programmatic scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

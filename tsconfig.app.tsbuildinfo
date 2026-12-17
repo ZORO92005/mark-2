@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/navbar.tsx","./src/components/pagesection.tsx","./src/components/preloader.tsx","./src/components/progressdots.tsx","./src/components/videoscrubber.tsx","./src/components/viewingmodal.tsx","./src/data/pages.ts"],"version":"5.7.3"}
