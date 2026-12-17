@@ -34,12 +34,8 @@ function InteractiveHotspot({
           onClick={() => setPinned((prev) => !prev)}
           aria-expanded={isOpen}
           aria-label={`Inspect ${hotspot.title}`}
-          className="group relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#0b0b0c]/65 text-[#f5f2eb] backdrop-blur-md transition-all duration-300 hover:border-[#d4a373] hover:bg-[#d4a373]/20"
+          className="group relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#0b0b0c]/80 text-[#f5f2eb] transition-all duration-300 hover:border-[#d4a373] hover:bg-[#d4a373]/20"
         >
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 animate-ping rounded-full bg-[#d4a373]/25 [animation-duration:2.8s]"
-          />
           <Plus
             className={`h-4 w-4 transition-transform duration-300 ${
               isOpen ? 'rotate-45 text-[#d4a373]' : 'text-[#f5f2eb]'
@@ -239,7 +235,7 @@ export function PageSection({
           </p>
 
           {page.materialTags && (
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-2xl border border-white/12 bg-[#0b0b0c]/55 px-4 py-2.5 backdrop-blur-md">
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-2xl border border-white/12 bg-[#0b0b0c]/72 px-4 py-2.5">
               {page.materialTags.map((tag, idx) => (
                 <div key={tag} className="flex items-center gap-3">
                   <span className="text-[11px] tracking-[0.08em] text-[#f5f2eb]">
@@ -263,7 +259,7 @@ export function PageSection({
           variants={contentVariants}
           initial="hidden"
           animate={animState}
-          className="max-w-lg rounded-2xl border border-white/10 bg-[#0b0b0c]/58 p-5 backdrop-blur-md sm:p-7"
+          className="max-w-lg rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-5 sm:p-7"
         >
           <span className="text-[11px] font-medium uppercase tracking-[0.28em] text-[#d4a373]">
             {page.indexLabel} · Subterranean Wellness
@@ -371,7 +367,7 @@ export function PageSection({
           animate={animState}
           className="mx-auto my-auto flex w-full max-w-md flex-col items-center"
         >
-          <div className="w-full rounded-2xl border border-white/15 bg-[#0f0f12]/60 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div className="glass-surface-strong w-full rounded-2xl p-6 shadow-2xl sm:p-8">
             <div className="text-center">
               <span className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#d4a373]">
                 {page.indexLabel} · The Infinity Deck

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { PAGES } from '../data/pages';
 
 interface VideoScrubberProps {
@@ -30,6 +30,8 @@ export function VideoScrubber({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const virtualTimeRef = useRef<number>(PAGES[0].targetTime);
   const hasSignaledReadyRef = useRef(false);
+  const lastSeekWallTimeRef = useRef<number>(0);
+  const [isVideoFrameReady, setIsVideoFrameReady] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -65,13 +67,23 @@ export function VideoScrubber({
     };
 
     const handleCanPlayThrough = () => {
+      setIsVideoFrameReady(true);
       signalReady();
     };
 
     const handleLoadedData = () => {
       onLoadProgress(75);
+      if (video.readyState >= 2) {
+        setIsVideoFrameReady(true);
+      }
       if (video.readyState >= 3) {
         signalReady();
+      }
+    };
+
+    const handleSeeked = () => {
+      if (video.readyState >= 2) {
+        setIsVideoFrameReady(true);
       }
     };
 
@@ -99,24 +111,22 @@ export function VideoScrubber({
     video.addEventListener('loadeddata', handleLoadedData);
     video.addEventListener('progress', handleProgress);
     video.addEventListener('canplaythrough', handleCanPlayThrough);
+    video.addEventListener('seeked', handleSeeked);
 
+    if (video.readyState >= 2) {
+      setIsVideoFrameReady(true);
+    }
     if (video.readyState >= 4) {
       signalReady();
     }
 
-    // Safety fallback so preloader never hangs if browser defers full buffering
+    // Reveal the experience promptly with the crisp architectural poster while MP4 buffers
     const fallbackTimer = window.setTimeout(() => {
-      if (video.readyState >= 2) {
-        signalReady();
-      }
-    }, 3500);
-
-    const maxWaitTimer = window.setTimeout(() => {
       signalReady();
-    }, 7000);
+    }, 1600);
 
     let rafId = 0;
-    const tick = () => {
+    const tick = (now: number) => {
       if (video.readyState >= 2 && Number.isFinite(video.duration)) {
         const desired = getInterpolatedTargetTime(
           scrollProgressRef.current,
@@ -124,15 +134,22 @@ export function VideoScrubber({
         );
         const delta = desired - virtualTimeRef.current;
 
-        // Smooth lerp to eliminate jittery reverse or stepped jumps
-        if (Math.abs(delta) > 0.002) {
-          virtualTimeRef.current += delta * 0.14;
+        // Lerp smoothly; converge faster on multi-page jumps to avoid long decode tails
+        if (Math.abs(delta) > 0.005) {
+          const factor = Math.abs(delta) > 6 ? 0.24 : 0.16;
+          virtualTimeRef.current += delta * factor;
         } else {
           virtualTimeRef.current = desired;
         }
 
+        // Cap video.currentTime seeks to ~30fps (32ms) matching native frame rate
         const timeDiff = Math.abs(video.currentTime - virtualTimeRef.current);
-        if (timeDiff > 0.014 && !video.seeking) {
+        if (
+          timeDiff >= 0.03 &&
+          !video.seeking &&
+          now - lastSeekWallTimeRef.current >= 32
+        ) {
+          lastSeekWallTimeRef.current = now;
           video.currentTime = virtualTimeRef.current;
         }
       }
@@ -144,25 +161,36 @@ export function VideoScrubber({
     return () => {
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(fallbackTimer);
-      window.clearTimeout(maxWaitTimer);
       window.removeEventListener('pointerdown', unlockMobileVideo);
       window.removeEventListener('touchstart', unlockMobileVideo);
       video.removeEventListener('loadedmetadata', handleLoadedMetadata);
       video.removeEventListener('loadeddata', handleLoadedData);
       video.removeEventListener('progress', handleProgress);
       video.removeEventListener('canplaythrough', handleCanPlayThrough);
+      video.removeEventListener('seeked', handleSeeked);
     };
   }, [onCanPlayThrough, onLoadProgress, scrollProgressRef]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#0b0b0c]">
+      {/* Instant lightweight architectural poster while MP4 buffers */}
+      <img
+        src="./images/poster.jpg"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-screen w-screen object-cover"
+      />
+
       <video
         ref={videoRef}
         src="./videos/project1.mp4"
+        poster="./images/poster.jpg"
         muted
         playsInline
         preload="auto"
-        className="h-screen w-screen object-cover"
+        className={`relative h-screen w-screen transform-gpu will-change-transform object-cover transition-opacity duration-500 ${
+          isVideoFrameReady ? 'opacity-100' : 'opacity-0'
+        }`}
       />
 
       {/* Top edge dark gradient scrim for fixed glassmorphic navbar */}

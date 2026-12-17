@@ -52,7 +52,7 @@ export const PAGES: ArchitecturalPage[] = [
       'A sculpted sunken living space anchored by a curved silhouette, designed to frame uninterrupted desert light and quiet acoustics.',
     timestampRange: [0, 5],
     timestampLabel: '00:00 – 00:05',
-    targetTime: 2.2,
+    targetTime: 4.0,
     layout: 'bottom-left-hero',
     specs: ['4,200 sq ft', 'Board-Formed Concrete', '360° Acoustic Dome'],
   },

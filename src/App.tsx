@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { Observer } from 'gsap/Observer';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
@@ -13,11 +11,12 @@ import { ProgressDots } from './components/ProgressDots';
 import { PageSection } from './components/PageSection';
 import { ViewingModal } from './components/ViewingModal';
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, Observer);
+gsap.registerPlugin(Observer);
 
 export default function App() {
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const scrollProgressRef = useRef<number>(0);
+  const tweenProxyRef = useRef<{ progress: number }>({ progress: 0 });
   const activePageRef = useRef<number>(0);
   const isTransitioningRef = useRef<boolean>(false);
   const isModalOpenRef = useRef<boolean>(false);
@@ -34,8 +33,8 @@ export default function App() {
   }, [isModalOpen]);
 
   const goToPage = useCallback((targetIndex: number) => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
+    const track = trackRef.current;
+    if (!track) return;
 
     const clamped = Math.max(0, Math.min(PAGES.length - 1, targetIndex));
     if (clamped === activePageRef.current && !isTransitioningRef.current) return;
@@ -44,39 +43,33 @@ export default function App() {
     activePageRef.current = clamped;
     setActivePage(clamped);
 
-    const targetY = clamped * window.innerHeight;
-    gsap.killTweensOf(container);
-    gsap.to(container, {
-      scrollTo: { y: targetY, autoKill: false },
-      duration: 1.05,
+    gsap.killTweensOf(track);
+    gsap.killTweensOf(tweenProxyRef.current);
+
+    // GPU-composited translation (zero scrollTop layout reflow)
+    gsap.to(track, {
+      yPercent: -(clamped * 100) / PAGES.length,
+      duration: 0.9,
+      ease: 'power3.inOut',
+    });
+
+    gsap.to(tweenProxyRef.current, {
+      progress: clamped,
+      duration: 0.9,
       ease: 'power3.inOut',
       onUpdate: () => {
-        const h = window.innerHeight || 1;
-        scrollProgressRef.current = container.scrollTop / h;
+        scrollProgressRef.current = tweenProxyRef.current.progress;
       },
       onComplete: () => {
         scrollProgressRef.current = clamped;
         window.setTimeout(() => {
           isTransitioningRef.current = false;
-        }, 120);
+        }, 80);
       },
     });
   }, []);
 
   useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-
-    const trigger = ScrollTrigger.create({
-      scroller: container,
-      start: 0,
-      end: () => Math.max(1, container.scrollHeight - window.innerHeight),
-      onUpdate: () => {
-        const h = window.innerHeight || 1;
-        scrollProgressRef.current = container.scrollTop / h;
-      },
-    });
-
     const observer = Observer.create({
       target: window,
       type: 'wheel,touch',
@@ -87,7 +80,7 @@ export default function App() {
       onUp: () => {
         if (isModalOpenRef.current) return;
         const now = performance.now();
-        if (isTransitioningRef.current || now - lastGestureTimeRef.current < 420) {
+        if (isTransitioningRef.current || now - lastGestureTimeRef.current < 360) {
           return;
         }
         lastGestureTimeRef.current = now;
@@ -96,7 +89,7 @@ export default function App() {
       onDown: () => {
         if (isModalOpenRef.current) return;
         const now = performance.now();
-        if (isTransitioningRef.current || now - lastGestureTimeRef.current < 420) {
+        if (isTransitioningRef.current || now - lastGestureTimeRef.current < 360) {
           return;
         }
         lastGestureTimeRef.current = now;
@@ -129,20 +122,11 @@ export default function App() {
       }
     };
 
-    const handleResize = () => {
-      container.scrollTop = activePageRef.current * window.innerHeight;
-      scrollProgressRef.current = activePageRef.current;
-      ScrollTrigger.refresh();
-    };
-
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('resize', handleResize);
 
     return () => {
-      trigger.kill();
       observer.kill();
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('resize', handleResize);
     };
   }, [goToPage]);
 
@@ -155,10 +139,10 @@ export default function App() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0b0b0c] text-[#f5f2eb]">
-      {/* Preloader until project1.mp4 reaches canplaythrough */}
+      {/* Preloader */}
       <Preloader isReady={isVideoReady} progress={loadProgress} />
 
-      {/* Fullscreen interpolated background video + gradient scrims */}
+      {/* Fullscreen interpolated background video + instant poster + scrims */}
       <VideoScrubber
         scrollProgressRef={scrollProgressRef}
         onLoadProgress={setLoadProgress}
@@ -175,12 +159,12 @@ export default function App() {
       {/* Fixed right-edge vertical progress dots */}
       <ProgressDots activePage={activePage} onSelectPage={goToPage} />
 
-      {/* 7 Full-viewport snap sections */}
-      <main
-        ref={scrollContainerRef}
-        className="no-scrollbar relative z-10 h-screen w-screen overflow-y-auto"
-      >
-        <div className="flex flex-col">
+      {/* 7 Full-viewport GPU-composited snap sections */}
+      <main className="relative z-10 h-screen w-screen overflow-hidden">
+        <div
+          ref={trackRef}
+          className="flex flex-col transform-gpu will-change-transform"
+        >
           {PAGES.map((page, index) => (
             <PageSection
               key={page.id}
